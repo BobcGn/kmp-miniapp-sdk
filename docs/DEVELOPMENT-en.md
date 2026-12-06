@@ -10,6 +10,8 @@ Only Chinese specs register unique nodes with YAML `id` / `type`; their English 
 
 For documentation-only changes, run `git diff --check` and, when spec tools are available, `spec_validate` to check graph links, duplicate IDs, and `parent` cycles. Body facts, bilingual meaning, and ordinary Markdown links need separate review. These checks establish no build, test, WeChat-host, or backend acceptance and require no new infrastructure or dependency installation.
 
+`./gradlew verifyDocs` automates the ordinary Markdown side: every relative link resolves, each English document has a Chinese counterpart with the same heading, code-block and table structure, `README.md` states the catalog's current version, and both decision indexes list every ADR. It reads the whole tree, so it is deliberately outside `check`; body facts and bilingual meaning still need review.
+
 ## Requirements
 
 - A JDK compatible with the checked-in Gradle 9.3.1 Wrapper. The project does not pin a JDK toolchain; JDK 25.0.2 is the currently verified environment.

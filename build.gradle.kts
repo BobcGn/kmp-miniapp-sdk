@@ -271,3 +271,159 @@ tasks.register("verifyMiniAppConsumerDocs") {
 tasks.matching { it.name == "check" }.configureEach {
     dependsOn("verifyMiniAppConsumerDocs")
 }
+
+// Repository-wide documentation checks: every relative Markdown link resolves, each English document
+// has a Chinese counterpart with the same section, code-block and table structure, README.md states
+// the catalog's current version, and the ADR indexes list every decision file.
+//
+// It is deliberately not wired into `check`. `verifyMiniAppConsumerDocs` already guards the consumer
+// README contract and the routes a consumer takes; this task covers the rest of the tree and reads
+// hundreds of files, so it stays an explicit entry point rather than a cost on every ordinary build.
+val repositoryMarkdown = fileTree(layout.projectDirectory) {
+    include("**/*.md")
+    exclude("build/**", "**/build/**", "**/node_modules/**", "**/.gradle/**", "**/bin/**")
+}
+
+tasks.register("verifyDocs") {
+    group = "verification"
+    description =
+        "Checks documentation links, English/Chinese pair structure, the current version and the ADR index."
+
+    // Declared as task inputs rather than captured script variables, so the task stays compatible
+    // with the configuration cache.
+    val docsRoot = layout.projectDirectory.asFile.absolutePath
+    val markdown = repositoryMarkdown
+    val versionCatalog = layout.projectDirectory.file("gradle/libs.versions.toml")
+
+    inputs.property("docsRoot", docsRoot)
+    inputs.files(markdown).withPropertyName("markdown")
+    inputs.file(versionCatalog).withPropertyName("versionCatalog")
+
+    doLast {
+        val root = File(inputs.properties["docsRoot"] as String)
+        val files = inputs.files.files
+            .filter { it.isFile && it.name.endsWith(".md") }
+            .sortedBy { it.path }
+        val catalog = inputs.files.files.first { it.name == "libs.versions.toml" }.readText()
+        fun relative(file: File) = file.relativeTo(root).invariantSeparatorsPath
+
+        fun bodyLines(file: File): List<String> {
+            val lines = file.readLines()
+            if (lines.firstOrNull()?.trim() != "---") return lines
+            val end = (1 until lines.size).firstOrNull { lines[it].trim() == "---" } ?: return lines
+            return lines.subList(end + 1, lines.size)
+        }
+
+        // Every relative link must resolve. Anchors, external URLs and absolute paths are ignored:
+        // a fragment is a scroll target, not a file.
+        val linkPattern = Regex("""\]\(([^)\s]+)\)""")
+        val brokenLinks = mutableListOf<String>()
+        var linkCount = 0
+        files.forEach { file ->
+            for (match in linkPattern.findAll(file.readText())) {
+                val raw = match.groupValues[1]
+                val isExternal = raw.startsWith("http://") || raw.startsWith("https://") ||
+                    raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("/")
+                if (isExternal) continue
+                val path = raw.substringBefore('#')
+                if (path.isEmpty()) continue
+                linkCount += 1
+                val target = File(file.parentFile, path.replace("%20", " ")).normalize()
+                if (!target.exists()) brokenLinks += "${relative(file)} -> $raw"
+            }
+        }
+        check(brokenLinks.isEmpty()) {
+            "unresolved relative documentation links:\n" +
+                brokenLinks.joinToString("\n") { "  $it" }
+        }
+
+        // English documents are the source of the pair; the Chinese file must exist. The one
+        // exception is the synchronized operating-guide pair AGENTS.md names: CLAUDE.md / CLAUDE-ch.md.
+        val pairs = files.filter { it.name.endsWith("-en.md") }.map { english ->
+            val chinese = File(english.parentFile, english.name.removeSuffix("-en.md") + "-ch.md")
+            check(chinese.isFile) {
+                "${relative(english)} has no Chinese counterpart ${chinese.name}"
+            }
+            english to chinese
+        }
+        files.filter { it.name.endsWith("-ch.md") }.forEach { chinese ->
+            val english = File(chinese.parentFile, chinese.name.removeSuffix("-ch.md") + "-en.md")
+            if (!english.isFile) {
+                check(chinese.name == "CLAUDE-ch.md") {
+                    "${relative(chinese)} has no English counterpart ${english.name}"
+                }
+            }
+        }
+
+        // Structure, not prose: a section added to one language and not the other changes this
+        // signature. Heading text differs by design, so only heading depth is compared.
+        pairs.forEach { (english, chinese) ->
+            val englishLines = bodyLines(english)
+            val chineseLines = bodyLines(chinese)
+            val englishHeadings = englishLines.map { it.takeWhile { char -> char == '#' }.length }
+                .filter { it > 0 }
+            val chineseHeadings = chineseLines.map { it.takeWhile { char -> char == '#' }.length }
+                .filter { it > 0 }
+            check(englishHeadings == chineseHeadings) {
+                "documentation pair diverges in heading structure: " +
+                    "${relative(english)} (${englishHeadings.size} headings) vs " +
+                    "${relative(chinese)} (${chineseHeadings.size})"
+            }
+
+            fun fenceLanguages(lines: List<String>): List<String> {
+                val fences = lines.map { it.trim() }.filter { it.startsWith("```") }
+                check(fences.size % 2 == 0) { "unclosed code fence" }
+                return fences.filterIndexed { index, _ -> index % 2 == 0 }.map { it.drop(3).trim() }
+            }
+            val englishFences = fenceLanguages(englishLines)
+            val chineseFences = fenceLanguages(chineseLines)
+            check(englishFences == chineseFences) {
+                "documentation pair diverges in code blocks: " +
+                    "${relative(english)} $englishFences vs ${relative(chinese)} $chineseFences"
+            }
+
+            val englishRows = englishLines.count { it.trimStart().startsWith("|") }
+            val chineseRows = chineseLines.count { it.trimStart().startsWith("|") }
+            check(englishRows == chineseRows) {
+                "documentation pair diverges in table rows: " +
+                    "${relative(english)} $englishRows vs ${relative(chinese)} $chineseRows"
+            }
+        }
+
+        // README.md is the repository's front door; a stale version there contradicts the catalog.
+        val version = Regex("""(?m)^miniapp\s*=\s*"([^"]+)"""")
+            .find(catalog)?.groupValues?.get(1)
+            ?: error("gradle/libs.versions.toml declares no miniapp version")
+        val readme = root.resolve("README.md").readText()
+        check("kmp-miniapp-sdk:$version" in readme) {
+            "README.md must state the catalog's current version kmp-miniapp-sdk:$version"
+        }
+
+        // An accepted decision that the index forgets is unreachable from the documented entry point.
+        val decisionDirectory = root.resolve("docs/decisions")
+        var decisionCount = 0
+        listOf("en", "ch").forEach { language ->
+            val index = decisionDirectory.resolve("README-$language.md")
+            check(index.isFile) { "missing ${relative(index)}" }
+            val indexText = index.readText()
+            val decisions = decisionDirectory.listFiles().orEmpty()
+                .filter { it.isFile && it.name.matches(Regex("\\d{4}-.*-$language\\.md")) }
+            check(decisions.isNotEmpty()) { "docs/decisions contains no $language decision files" }
+            decisionCount = decisions.size
+            decisions.forEach { decision ->
+                check("(${decision.name})" in indexText) {
+                    "${relative(index)} does not list ${decision.name}"
+                }
+            }
+        }
+
+        logger.lifecycle(
+            "docs.files=${files.size} " +
+                "docs.links=$linkCount " +
+                "docs.pairs=${pairs.size} " +
+                "docs.decisions=$decisionCount " +
+                "docs.version=$version " +
+                "docs.verified=true",
+        )
+    }
+}

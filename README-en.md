@@ -475,13 +475,18 @@ and why its verification is not part of `check`.
 
 ## Documentation
 
+- [Documentation index](docs/README-en.md)
 - [Project goal and scope (spec-tree entry)](goal-and-requirements-en.md)
 - [Documentation, decision and evidence ownership](docs/SPEC-en.md)
 - [Current project facts](docs/PROJECT_FACTS-en.md)
 - [Architecture](docs/ARCHITECTURE-en.md)
 - [Development guide](docs/DEVELOPMENT-en.md)
+- [Consumer setup](docs/CONSUMER_SETUP-en.md)
 - [Testing and WeChat host verification](docs/TESTING-en.md)
 - [WeChat capability matrix](docs/platforms/wechat/WECHAT_CAPABILITIES-en.md)
+- [WeChat real-host verification matrix](docs/platforms/wechat/WECHAT_HOST_VERIFICATION-en.md)
+- [Performance baseline](docs/PERFORMANCE_BASELINE-en.md)
+- [Releasing](docs/RELEASING-en.md)
 - [Roadmap](docs/ROADMAP-en.md)
 - [Architecture decisions](docs/decisions/README-en.md)
 

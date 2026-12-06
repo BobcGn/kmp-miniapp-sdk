@@ -23,7 +23,7 @@ Root tasks make persistent fixtures, docs and size checks repeatable rather than
 
 ## Verification tasks and ownership
 
-`verifyMiniAppConsumerDocs` checks root README heading/fence structure, fixture paths and consumer commands and joins check. `verifyMiniAppGradlePluginIntegration` aggregates plugin suites, SDK guard and real consumer fixtures without joining check, avoiding nested-build reentry.
+`verifyMiniAppConsumerDocs` checks root README heading/fence structure, fixture paths and consumer commands and joins check. `verifyDocs` checks repository-wide relative links, English/Chinese pair structure, the README's current-version claim and the ADR index, and stays outside check because it reads the whole documentation tree. `verifyMiniAppGradlePluginIntegration` aggregates plugin suites, SDK guard and real consumer fixtures without joining check, avoiding nested-build reentry.
 
 Fixture runs are ordered so clean operations and concurrent artifact writes cannot undo each other. They remain ordinary independent builds consuming public coordinates. [[module-build-logic]] supplies size checks; [[submodule-gradle-toolchain]] owns versions/coordinates; [[module-ci-release]] owns CI/publication.
 
