@@ -439,13 +439,18 @@ runtime `io.github.bobcgn:kmp-miniapp-sdk:0.1.1`，Gradle 从 Maven Central 解�
 
 ## 文档
 
+- [文档索引](docs/README-ch.md)
 - [项目目标与范围（规格树入口）](goal-and-requirements-ch.md)
 - [文档、决策与证据职责](docs/SPEC-ch.md)
 - [当前项目事实](docs/PROJECT_FACTS-ch.md)
 - [架构](docs/ARCHITECTURE-ch.md)
 - [开发指南](docs/DEVELOPMENT-ch.md)
+- [消费者接入](docs/CONSUMER_SETUP-ch.md)
 - [测试与微信宿主验收](docs/TESTING-ch.md)
 - [微信能力矩阵](docs/platforms/wechat/WECHAT_CAPABILITIES-ch.md)
+- [微信真实宿主验证矩阵](docs/platforms/wechat/WECHAT_HOST_VERIFICATION-ch.md)
+- [包体积基线](docs/PERFORMANCE_BASELINE-ch.md)
+- [发布流程](docs/RELEASING-ch.md)
 - [路线图](docs/ROADMAP-ch.md)
 - [架构决策](docs/decisions/README-ch.md)
 

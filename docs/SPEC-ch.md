@@ -39,6 +39,6 @@ tags: [documentation, evidence]
 
 ## 验证与限制
 
-`spec_validate` 检查重复 ID、悬空链接和父环；树覆盖、英文不重复注册、译文结构及本地文件链接另行检查。`verifyMiniAppConsumerDocs` 只覆盖 README 的结构、路径与消费者命令，不能证明全部文档语义一致。
+`spec_validate` 检查重复 ID、悬空链接和父环；树覆盖、英文不重复注册、译文结构及本地文件链接另行检查。`verifyMiniAppConsumerDocs` 只覆盖 README 的结构、路径与消费者命令；`verifyDocs` 补充全仓相对链接、中英结构、README 的当前版本声明与 ADR 索引，二者都不能证明全部文档语义一致。
 
 已核实的实现／契约差异保留在拥有该边界的规格中，历史 ADR 与原始验收证据不被静默改写。规格索引本身不是新的 SDK API，也不新增发布物或 Gradle module。

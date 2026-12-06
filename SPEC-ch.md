@@ -25,7 +25,7 @@ tags: [build, repository]
 
 ## 验证任务与所有权
 
-`verifyMiniAppConsumerDocs` 检查根 README 章节／代码块结构、fixture 路径和消费者命令，接入 check；`verifyMiniAppGradlePluginIntegration` 聚合插件 suite、SDK guard 与真实消费者 fixture，不接入 check 以免嵌套构建重入。
+`verifyMiniAppConsumerDocs` 检查根 README 章节／代码块结构、fixture 路径和消费者命令，接入 check；`verifyDocs` 检查全仓相对链接、中英结构、README 的当前版本声明与 ADR 索引，因其读取整棵文档树而不接入 check；`verifyMiniAppGradlePluginIntegration` 聚合插件 suite、SDK guard 与真实消费者 fixture，不接入 check 以免嵌套构建重入。
 
 各 fixture 运行按顺序避免 clean 相互删除和并发写同一产物；fixture 仍以普通独立构建消费公共坐标。`verifyMiniAppBundleSize` 来自 [[module-build-logic]]，工具版本和坐标来自 [[submodule-gradle-toolchain]]；CI/发布职责见 [[module-ci-release]]。
 

@@ -37,6 +37,6 @@ Chinese `*-ch.md` files register nodes with unique `id`, `type`, `title` and rea
 
 ## Verification and limits
 
-`spec_validate` checks duplicate IDs, dangling links and parent cycles. Tree coverage, non-indexed English translations, translated structure and local file links are checked separately. `verifyMiniAppConsumerDocs` covers only README structure, paths and consumer commands, not semantic consistency of all documentation.
+`spec_validate` checks duplicate IDs, dangling links and parent cycles. Tree coverage, non-indexed English translations, translated structure and local file links are checked separately. `verifyMiniAppConsumerDocs` covers only README structure, paths and consumer commands; `verifyDocs` adds repository-wide relative links, English/Chinese pair structure, the README's current-version claim and the ADR index, neither of which proves semantic consistency of all documentation.
 
 Verified implementation/contract gaps remain explicit in the owning spec; historical ADRs and original acceptance evidence are not silently rewritten. The spec index is not a new SDK API, publication or Gradle module.
